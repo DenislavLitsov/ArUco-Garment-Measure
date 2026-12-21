@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>Garment Measure · Overhead view</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#173737;background:#f6f7f4;font:15px/1.45 system-ui,sans-serif}
+header,main{max-width:1460px;margin:auto;padding:0 3vw}
+header,.row,.tools,.entry{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{height:74px}
+h1,h2,p{margin:0}
+h1{font-size:21px;letter-spacing:-.7px} h2{font-size:17px}
+small,.secondary{color:#4b6361;font-size:13px}
+.brand{display:flex;gap:12px;align-items:center}
+.brand svg{height:30px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,30%);gap:22px;align-items:start;padding-bottom:24px}
+.card{background:white;border:1px solid #d6dfda;border-radius:16px;overflow:hidden}
+.tools{padding:10px 16px;flex-wrap:wrap;font-size:13px}
+.tools .row{gap:7px}
+button,input{font:inherit;color:inherit}
+button{border:1px solid #ccdad4;border-radius:8px;background:white;padding:7px 12px;cursor:pointer}
+button:hover{background:#edf5f2}
+button:disabled{opacity:.42;cursor:default}
+.primary{color:white;background:#09675e;border-color:#09675e}
+.primary:hover{background:#0b504a}
+label{display:flex;align-items:center;gap:5px}
+input{max-width:100%;accent-color:#09675e}
+#viewport{background:#e8ebe6;overflow:auto;max-height:calc(100vh - 212px);min-height:240px}
+#stage{position:relative;margin:0 auto}
+#photo{display:block;width:100%;pointer-events:none}
+#overlay{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+#message{padding:14px 18px;font-size:14px;min-height:50px}
+.error{color:#a53618}
+.side{padding:20px}
+.side + .side{margin-top:16px}
+.badge{background:#dcf4ea;color:#005647;border-radius:6px;padding:4px 8px;font-size:12px;font-weight:650}
+.review{background:#fff0d6;color:#885000}
+#items{margin:10px 0}
+.entry{border-top:1px solid #edf1ec;padding:11px 0;gap:8px}
+.entry input{border:1px solid transparent;min-width:0;width:100%;padding:5px 3px;border-radius:4px;background:#f6f8f6}
+.entry input:hover,.entry input:focus{border-color:#90b3aa}
+.entry strong{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:16px}
+.entry button{border:none;padding:2px 6px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+dl{font-size:14px;display:grid;grid-template-columns:1fr auto;gap:8px;margin:17px 0}
+dd{text-align:right;font-weight:600;margin:0;font-variant-numeric:tabular-nums}
+ul{padding-left:17px;margin:10px 0}
+li+li{margin-top:6px}
+.note{margin-top:14px;font-size:13px;color:#4b6361}
+#empty{padding:14px 0}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:12px}#viewport{max-height:62vh}header{height:60px}h1{font-size:18px}.side{padding:15px}.tools{gap:6px}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="#09675e" stroke-width="3"><path d="M3 11V3h8m10 0h8v8m0 10v8h-8m-10 0H3v-8M9 22 22 9"/><circle cx="10" cy="21" r="2"/><circle cx="22" cy="9" r="2"/></svg><h1>Garment Measure</h1></div>
+<small>Offline · cm</small>
+</header>
+<main>
+<section class="card">
+<div class="tools">
+<strong>Overhead view</strong>
+<label><input id="toggle" type="checkbox" checked> Safe area</label>
+<div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="plus" aria-label="Zoom in">+</button></div>
+</div>
+<div id="viewport"><div id="stage">
+<img id="photo" src="overhead.png" alt="Rectified garment with four scale markers" draggable="false">
+<svg id="overlay" xmlns="http://www.w3.org/2000/svg" aria-label="Select two endpoints"></svg>
+</div></div>
+<p id="message" aria-live="polite">Select a start point inside the dashed outline.</p>
+</section>
+<aside>
+<section class="card side">
+<div class="row"><h2>Measurements</h2><button id="undo">Undo</button></div>
+<div id="items"></div>
+<button class="primary" id="download">Save measurements</button>
+<p class="note">Select two points for each straight span. Edit the names here. Save before closing the page.</p>
+</section>
+<section class="card side">
+<div class="row"><h2>Photo checks</h2><span class="badge" id="quality"></span></div>
+<dl id="details"></dl>
+<ul id="warnings" class="secondary"></ul>
+<p class="note">These checks assess the markers. Folds, raised fabric, camera settings and endpoint choices can still affect the result. Check with a tape.</p>
+</section>
+</aside>
+</main>
+<script>
+"use strict";
+const report = __REPORT__;
+const alternatives = __ALTERNATIVES__;
+const get = id => document.getElementById(id);
+const svg = get("overlay"), photo = get("photo"), viewport = get("viewport");
+const [width, height] = report.overhead_wh;
+const hull = report.hull_overhead_px, scale = report.px_per_mm;
+const colors = ["#c03e19", "#094fa3", "#6f3199", "#02604d", "#8d3906"];
+const state = [];
+let first = null, zoom = 1;
+svg.setAttribute("viewBox", [0,0,width,height].join(" "));
+function message(text, error=false) {
+  get("message").textContent = text;
+  get("message").className = error ? "error" : "";
+}
+function inside([x,y]) {
+  return hull.every(([a,b],i) => {
+    const [c,d] = hull[(i+1)%hull.length];
+    return (c-a)*(y-b) - (d-b)*(x-a) >= -1e-5;
+  });
+}
+function warp(h, [x,y]) {
+  const den = h[2][0]*x + h[2][1]*y + h[2][2];
+  return [0,1].map(i => (h[i][0]*x + h[i][1]*y + h[i][2])/den);
+}
+const lengthOf = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+function add(a,b) {
+  const mm = lengthOf(a,b)/scale;
+  const delta = Math.max(...alternatives.map(h => Math.abs(lengthOf(warp(h,a),warp(h,b))/mm-1)));
+  if (!inside(a) || !inside(b)) return message("Stay within the four marker centers.", true);
+  if (mm < 20) return message("For spans under 2 cm, use a ruler.", true);
+  if (!Number.isFinite(delta) || delta > .02) return message("Unstable span. Retake or use a tape.", true);
+  state.push({a,b,cm:+(mm/10).toFixed(1),change_pct:+(delta*100).toFixed(3),
+              name:"Span "+(state.length+1)});
+  message(delta>.01 ? "This span is sensitive to marker choice. Check with a tape." :
+    "Select another pair of points or save your measurements.",delta>.01);
+}
+function shape(tag, attrs, text) {
+  const el=document.createElementNS(svg.namespaceURI,tag);
+  Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));
+  if (text) el.textContent=text;
+  svg.append(el);
+}
+function draw() {
+  svg.replaceChildren();
+  const unit = width / Math.max(svg.clientWidth,1);
+  if (get("toggle").checked) shape("polygon", {points:hull.map(p=>p.join(",")).join(" "),
+    fill:"none",stroke:"#145750","stroke-width":1.5*unit,"stroke-dasharray":[6*unit,5*unit].join(" ")});
+  function dot([cx,cy],fill) {
+    shape("circle",{cx,cy,r:4*unit,fill,stroke:"white","stroke-width":1.7*unit});
+  }
+  state.forEach(({a,b,cm},i)=>{
+    const color=colors[i%colors.length],x=(a[0]+b[0])/2,y=(a[1]+b[1])/2;
+    for (const [stroke,size] of [["white",4],[color,2.4]]) shape("line",
+      {x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke,"stroke-width":size*unit});
+    dot(a,color);dot(b,color);
+    shape("rect",{x:x-39*unit,y:y-12*unit,width:78*unit,height:24*unit,rx:6*unit,fill:color});
+    shape("text",{x,y:y+4.5*unit,fill:"white","text-anchor":"middle",
+      "font-size":13*unit,"font-weight":650},cm.toFixed(1)+" cm");
+  });
+  if (first) dot(first,"#173737");
+  get("undo").disabled = !state.length && !first;
+  get("download").disabled = !state.length;
+}
+function list() {
+  get("items").replaceChildren();
+  if (!state.length) {
+    const p=document.createElement("p");p.id="empty";p.className="secondary";
+    p.textContent="Try armpit to armpit for the flat chest width.";
+    get("items").append(p);
+  }
+  state.forEach((s,i)=>{
+    const entry=document.createElement("div");entry.className="entry";
+    const dot=document.createElement("span");dot.className="dot";dot.style.background=colors[i%colors.length];
+    const label=document.createElement("input");label.value=s.name;label.maxLength=80;
+    label.setAttribute("aria-label","Name of span "+(i+1));
+    label.oninput=()=>s.name=label.value;
+    const value=document.createElement("strong");value.textContent=s.cm.toFixed(1)+" cm";
+    const remove=document.createElement("button");remove.textContent="×";
+    remove.setAttribute("aria-label","Remove span "+(i+1));
+    remove.onclick=()=>{state.splice(i,1);list()};
+    entry.append(dot,label,value,remove);
+    get("items").append(entry);
+  });
+  draw();
+}
+svg.addEventListener("click", ev=>{
+  const box=svg.getBoundingClientRect();
+  const p=[(ev.clientX-box.left)*width/box.width,(ev.clientY-box.top)*height/box.height];
+  if (!inside(p)) return message("Choose a point inside the dashed area.",true);
+  if (!first) {first=p;message("Select the other endpoint. Esc cancels.");}
+  else {add(first,p);first=null;}
+  list();
+});
+get("undo").onclick=()=>{if (first) first=null;else state.pop();list();message("Select a start point.")};
+window.addEventListener("keydown",ev=>{if(ev.key==="Escape" && first) get("undo").click()});
+get("toggle").onchange=draw;
+function resize(factor) {
+  const old = get("stage").clientWidth || 1;
+  const x = (viewport.scrollLeft+viewport.clientWidth/2)/old;
+  const y = (viewport.scrollTop+viewport.clientHeight/2)/old;
+  zoom=Math.max(1,Math.min(5,factor));
+  const size=Math.min(viewport.clientWidth,parseFloat(getComputedStyle(viewport).maxHeight)*width/height)*zoom;
+  get("stage").style.width=size+"px";
+  get("fit").textContent=zoom===1 ? "Fit" : Math.round(100*zoom)+"%";
+  viewport.scrollLeft=x*size-viewport.clientWidth/2;
+  viewport.scrollTop=y*size-viewport.clientHeight/2;
+  draw();
+}
+get("plus").onclick=()=>resize(zoom*1.5);
+get("minus").onclick=()=>resize(zoom/1.5);
+get("fit").onclick=()=>resize(1);
+window.addEventListener("resize",()=>resize(zoom));
+photo.onload=()=>resize(zoom);
+photo.onerror=()=>message("Keep overhead.png next to this page.",true);
+get("download").onclick=()=>{
+  const output={space:"overhead",overhead_wh:report.overhead_wh,side_mm:report.side_mm,
+    confidence:state.some(s=>s.change_pct>1)?"review":report.confidence,
+    warnings:report.warnings,quality:report.quality,measurements:state};
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)],{type:"application/json"}));
+  link.download="measurements.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+const q=report.quality;
+get("quality").textContent=report.confidence==="review"?"Verify with tape":"Good geometry";
+if(report.confidence==="review")get("quality").classList.add("review");
+for (const [title,value] of [
+  ["Marker IDs",report.ids.join(", ")],["Black edge",report.side_mm+" mm"],
+  ["Shortest edge",q.min_edge_px+" px"],["Corner RMS",q.corner_rms_mm+" mm"],
+  ["Max side error",q.max_side_error_pct+"%"],
+  ["Lens profile",report.camera_rms_px===null?"None":"Applied"]]) {
+  const dt=document.createElement("dt"),dd=document.createElement("dd");
+  dt.textContent=title;dd.textContent=value;get("details").append(dt,dd);
+}
+for (const text of report.warnings) {
+  const li=document.createElement("li");li.textContent=text;get("warnings").append(li);
+}
+for (const line of report.lines_overhead_px) add(line.slice(0,2),line.slice(2));
+list();resize(1);
+</script>
+</body>
+</html>

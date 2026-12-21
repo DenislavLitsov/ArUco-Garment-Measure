@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210">
+<title>Camera calibration · 9 by 6 inner corners · 24 mm square · A4 landscape</title>
+<rect width="297" height="210" fill="white"/>
+<g transform="translate(28.5 21)">
+  <rect x="0" y="0" width="24" height="24"/>
+  <rect x="48" y="0" width="24" height="24"/>
+  <rect x="96" y="0" width="24" height="24"/>
+  <rect x="144" y="0" width="24" height="24"/>
+  <rect x="192" y="0" width="24" height="24"/>
+  <rect x="24" y="24" width="24" height="24"/>
+  <rect x="72" y="24" width="24" height="24"/>
+  <rect x="120" y="24" width="24" height="24"/>
+  <rect x="168" y="24" width="24" height="24"/>
+  <rect x="216" y="24" width="24" height="24"/>
+  <rect x="0" y="48" width="24" height="24"/>
+  <rect x="48" y="48" width="24" height="24"/>
+  <rect x="96" y="48" width="24" height="24"/>
+  <rect x="144" y="48" width="24" height="24"/>
+  <rect x="192" y="48" width="24" height="24"/>
+  <rect x="24" y="72" width="24" height="24"/>
+  <rect x="72" y="72" width="24" height="24"/>
+  <rect x="120" y="72" width="24" height="24"/>
+  <rect x="168" y="72" width="24" height="24"/>
+  <rect x="216" y="72" width="24" height="24"/>
+  <rect x="0" y="96" width="24" height="24"/>
+  <rect x="48" y="96" width="24" height="24"/>
+  <rect x="96" y="96" width="24" height="24"/>
+  <rect x="144" y="96" width="24" height="24"/>
+  <rect x="192" y="96" width="24" height="24"/>
+  <rect x="24" y="120" width="24" height="24"/>
+  <rect x="72" y="120" width="24" height="24"/>
+  <rect x="120" y="120" width="24" height="24"/>
+  <rect x="168" y="120" width="24" height="24"/>
+  <rect x="216" y="120" width="24" height="24"/>
+  <rect x="0" y="144" width="24" height="24"/>
+  <rect x="48" y="144" width="24" height="24"/>
+  <rect x="96" y="144" width="24" height="24"/>
+  <rect x="144" y="144" width="24" height="24"/>
+  <rect x="192" y="144" width="24" height="24"/>
+</g>
+</svg>

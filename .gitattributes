@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jpg binary
+*.png binary
+*.stl binary
+*.3mf binary
+*.gcode -text -diff
