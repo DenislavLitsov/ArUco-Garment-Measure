@@ -1,5 +1,7 @@
 # ArUco Garment Measure
 
+**Made for AI agents.** A vision-capable assistant can inspect the overhead image, select garment landmarks and pass their pixel coordinates to the [command line or Python API](docs/method.md#cli-and-files). The tool returns measurements and quality checks as JSON, so the assistant can flag uncertain results before drafting a listing.
+
 Measure a flat garment from one photo with four 3D-printed markers and a phone. Put a marker near each corner, take a photo, then click two seams in the reconstructed overhead view. The tool reports the straight-line distance in centimetres.
 
 The markers can rotate independently and swap corners. You don't need a fixed measuring mat or the distances between markers. The tool runs locally with OpenCV, NumPy and SciPy. It never uploads photos.
